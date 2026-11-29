@@ -41,11 +41,17 @@ function parseProjectForm(formData: FormData) {
 export async function createProject(formData: FormData) {
   const p = parseProjectForm(formData);
 
-  await sql`
-    INSERT INTO projects (title, description, type, technologies, link)
-    VALUES (${p.title}, ${p.description}, ${p.type}, ${p.technologies as never}, ${p.link})
-  `;
+  try {
+    await sql`
+      INSERT INTO projects (title, description, type, technologies, link)
+      VALUES (${p.title}, ${p.description}, ${p.type}, ${p.technologies as never}, ${p.link})
+    `;
+  } catch (error) {
+    console.error("Error creating project:", error);
+    throw new Error("Failed to create project. Please try again later.");
+  }
 
+  // redirect() works by throwing, so it stays outside the try/catch.
   revalidatePath("/projects");
   redirect("/projects");
 }
@@ -53,13 +59,19 @@ export async function createProject(formData: FormData) {
 export async function updateProject(id: string, formData: FormData) {
   const p = parseProjectForm(formData);
 
-  await sql`
-    UPDATE projects
-    SET title = ${p.title}, description = ${p.description}, type = ${p.type},
-        technologies = ${p.technologies as never}, link = ${p.link}
-    WHERE id = ${Number(id)}
-  `;
+  try {
+    await sql`
+      UPDATE projects
+      SET title = ${p.title}, description = ${p.description}, type = ${p.type},
+          technologies = ${p.technologies as never}, link = ${p.link}
+      WHERE id = ${Number(id)}
+    `;
+  } catch (error) {
+    console.error("Error updating project:", error);
+    throw new Error("Failed to update project. Please try again later.");
+  }
 
+  // redirect() works by throwing, so it stays outside the try/catch.
   revalidatePath("/projects");
   redirect("/projects");
 }
@@ -70,7 +82,12 @@ export async function deleteProject(formData: FormData) {
     throw new Error("Invalid project id.");
   }
 
-  await sql`DELETE FROM projects WHERE id = ${id}`;
+  try {
+    await sql`DELETE FROM projects WHERE id = ${id}`;
+  } catch (error) {
+    console.error("Error deleting project:", error);
+    throw new Error("Failed to delete project. Please try again later.");
+  }
 
   revalidatePath("/projects");
 }

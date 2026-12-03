@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { deleteProject } from "@/lib/actions";
-
 export interface Project {
   id?: number;
   title: string;
@@ -37,19 +34,6 @@ export default function ProjectCard({ project }: { project: Project }) {
         >
           View on GitHub
         </a>
-      )}
-      {project.id !== undefined && (
-        <div className="flex gap-4 items-center mt-4 pt-4 border-t border-gray-200">
-          <Link href={`/projects/${project.id}/edit`} className="text-blue-600 hover:underline">
-            Edit
-          </Link>
-          <form action={deleteProject}>
-            <input type="hidden" name="id" value={project.id} />
-            <button type="submit" className="text-red-600 hover:underline">
-              Delete
-            </button>
-          </form>
-        </div>
       )}
     </article>
   );

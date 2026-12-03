@@ -1,8 +1,29 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProjectForm from "@/components/ProjectForm";
 import { updateProject } from "@/lib/actions";
 import { getProjectById } from "@/lib/projects-db";
+
+export async function generateMetadata(props: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await props.params;
+  const project = Number.isInteger(Number(id)) ? await getProjectById(Number(id)) : null;
+
+  if (!project) {
+    return { title: "Project Not Found" };
+  }
+
+  return {
+    title: `Edit ${project.title}`,
+    description: project.description,
+    openGraph: {
+      title: project.title,
+      description: project.description,
+    },
+  };
+}
 
 export default function EditProjectPage(props: { params: Promise<{ id: string }> }) {
   return (

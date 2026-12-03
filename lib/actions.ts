@@ -4,6 +4,45 @@ import { z } from "zod";
 import { sql } from "@vercel/postgres";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
+import { auth, signIn, signOut } from "@/auth";
+
+// Server Actions can be called directly with an HTTP request, so every
+// mutation checks for a signed-in owner here, not just in the UI.
+async function requireOwnerSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error("You must be signed in to change projects.");
+  }
+  return session;
+}
+
+/** After any change, refresh the public list and the owner dashboard. */
+function refreshProjectPages() {
+  revalidatePath("/projects");
+  revalidatePath("/dashboard/projects");
+}
+
+export async function authenticate(prevState: string | undefined, formData: FormData) {
+  try {
+    await signIn("credentials", {
+      email: formData.get("email"),
+      password: formData.get("password"),
+      redirectTo: "/dashboard/projects",
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return error.type === "CredentialsSignin"
+        ? "Invalid email or password."
+        : "Something went wrong. Please try again.";
+    }
+    throw error; // signIn redirects by throwing; let Next.js handle it
+  }
+}
+
+export async function logOut() {
+  await signOut({ redirectTo: "/" });
+}
 
 const currentYear = new Date().getFullYear();
 
@@ -75,6 +114,7 @@ function validate(formData: FormData) {
 }
 
 export async function createProject(prevState: State, formData: FormData): Promise<State> {
+  await requireOwnerSession();
   const result = validate(formData);
   if (!result.data) return result.state;
   const p = result.data;
@@ -90,12 +130,13 @@ export async function createProject(prevState: State, formData: FormData): Promi
   }
 
   // redirect() works by throwing, so it stays outside the try/catch.
-  revalidatePath("/projects");
-  redirect("/projects");
+  refreshProjectPages();
+  redirect("/dashboard/projects");
 }
 
 /** Bound to the project id on the edit page: updateProject.bind(null, id). */
 export async function updateProject(id: string, prevState: State, formData: FormData): Promise<State> {
+  await requireOwnerSession();
   const result = validate(formData);
   if (!result.data) return result.state;
   const p = result.data;
@@ -112,11 +153,12 @@ export async function updateProject(id: string, prevState: State, formData: Form
     return { message: "Database Error: Failed to update project.", values: result.values };
   }
 
-  revalidatePath("/projects");
-  redirect("/projects");
+  refreshProjectPages();
+  redirect("/dashboard/projects");
 }
 
 export async function deleteProject(formData: FormData) {
+  await requireOwnerSession();
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) {
     throw new Error("Invalid project id.");
@@ -129,5 +171,5 @@ export async function deleteProject(formData: FormData) {
     throw new Error("Failed to delete project. Please try again later.");
   }
 
-  revalidatePath("/projects");
+  refreshProjectPages();
 }

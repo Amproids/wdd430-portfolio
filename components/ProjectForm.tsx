@@ -148,7 +148,7 @@ export default function ProjectForm({
         >
           {isPending ? "Saving..." : submitLabel}
         </button>
-        <Link href="/projects" className="text-blue-600 hover:underline">Cancel</Link>
+        <Link href="/dashboard/projects" className="text-blue-600 hover:underline">Cancel</Link>
       </div>
     </form>
   );

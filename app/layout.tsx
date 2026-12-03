@@ -15,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "My Portfolio",
-  description: "My WDD 430 portfolio built with Next.js",
+  title: {
+    default: "Andrew Parry | Project Portfolio",
+    template: "%s | Project Portfolio",
+  },
+  description: "A portfolio of web development projects by Andrew Parry.",
+  metadataBase: new URL("https://wdd430-portfolio-mu-five.vercel.app"),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
